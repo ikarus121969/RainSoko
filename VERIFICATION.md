@@ -1,4 +1,4 @@
-# RainSoko 1.4.0 RC2 verification
+# RainSoko 1.4.0 verification
 
 ## Lua regression tests
 

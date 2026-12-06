@@ -1,4 +1,4 @@
-# RainSoko 1.4.0 RC2
+# RainSoko 1.4.0
 
 RainSoko is a Sokoban skin for Rainmeter 5 on Windows. The default collection is Sasquatch I. All eleven original Sasquatch collections are included, for a total of 550 puzzles by David W. Skinner.
 
