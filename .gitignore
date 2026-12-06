@@ -1,0 +1,5 @@
+RainSoko/@Resources/Savegames/*
+!RainSoko/@Resources/Savegames/.keep
+*.log
+*.tmp
+*.bak
