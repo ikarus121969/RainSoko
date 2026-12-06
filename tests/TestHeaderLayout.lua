@@ -16,9 +16,11 @@ for _,tile in ipairs({32,48,64,96,128}) do
   assert(l.X==18 and l.Y==71 and l.W==280 and l.H==66 and l.FontSize==44)
   for n,row in ipairs(rows) do
    local right=l.X+l.W+20
-   for _,m in ipairs(row) do local o=opts[m];assert(o.X-o.W/2>=right,m);assert(o.Y-o.H/2==l.Y-l.H/2+40*(n-1));assert(l.FontSize==4*o.FontSize);right=o.X+o.W/2 end
+   for _,m in ipairs(row) do local o=opts[m];assert(o.X-o.W/2>=right,m);assert(o.Y-o.H/2==l.Y-l.H/2+40*(n-1));assert(l.FontSize==4*opts.ButtonSettings.FontSize);right=o.X+o.W/2 end
    assert(right==b.W-18)
   end
+  assert(opts.ButtonSettings.W==90)
+  assert(opts.Button0.FontSize==17 and opts.Button1.FontSize==17 and opts.Button4.FontSize==17 and opts.Button5.FontSize==17)
   assert(opts.Button6.W>=122 and opts.ButtonDefault.W>=175)
   assert(l.InlineSetting2=='Shadow | 2.50 | 3.00 | 3.80 | 22,51,78,130')
   assert(w.Y==l.Y+l.H/2+30)

@@ -105,9 +105,21 @@ local buttonSpan,secondRowOffset,openPadding=564,40,12
 local function strip(m,x,y,w,h)
  opt(m,"X",x);opt(m,"Y",y);opt(m,"W",w);opt(m,"H",h);bang("!UpdateMeter",m)
 end
+local function boxBadgeWidth() return math.max(48,badgeWidth) end
+-- The inner panel spans 292 of 420 pixels. Allow 0.85 px per Consolas
+-- character per point, plus at least 10 px of padding on either side.
+local function boxBadgeFont()
+ local innerWidth=math.floor(boxBadgeWidth()*292/420)
+ return math.max(1,math.min(math.floor(fit.badgeTile(tile)*0.32),math.floor((innerWidth-20)/(0.85*fit.boxDigits))))
+end
+local function progressBadgeWidth()
+ local characters=math.max(2,fit.boxDigits)+#' | 100%'
+ local innerWidth=20+math.ceil(0.85*boxBadgeFont()*characters)
+ return math.max(boxBadgeWidth(),math.ceil(innerWidth*420/292))
+end
 local function skinWidth()
  local headerWidth=2*headerInset+logoWidth+headerSpacing+math.floor(buttonSpan*fit.scale+.5)
- local badgesWidth=2*badgeInset+3*badgeWidth+2*badgeGap
+ local badgesWidth=2*badgeInset+3*badgeWidth+boxBadgeWidth()+progressBadgeWidth()+4*badgeGap
  return math.max(headerWidth,badgesWidth,a.w*tile,fit.px(604)-2*frame)+2*frame
 end
 function fit.height() return math.max(fit.px(324),boardTop+a.h*tile+fit.footer()+frame) end
@@ -143,21 +155,31 @@ local function formatCounter(value)
  end
  return table.concat(parts,sep)
 end
-local function displayCounter(meter,value)
- local text=formatCounter(value)
+local function displayCounter(meter,value,fontSize)
+ local text=type(value)=='number' and formatCounter(value) or value
  -- Count UTF-8 characters so a narrow no-break separator is treated as one glyph.
  local _,length=text:gsub('[^\128-\191]','')
  opt(meter,'Text',text)
- opt(meter,'FontSize',math.max(1,math.floor(fit.badgeTile(tile)*math.min(0.32,1.10/length))))
+ opt(meter,'FontSize',fontSize or math.max(1,math.floor(fit.badgeTile(tile)*math.min(0.32,1.10/length))))
  bang('!UpdateMeter',meter)
 end
-local function displaySign(sign,number,x,y,value)
+local function displaySign(sign,number,x,y,value,width,fontSize)
+ width=width or badgeWidth
  opt(sign,'X',x);opt(sign,'Y',y)
- opt(sign,'W',badgeWidth);opt(sign,'H',badgeHeight)
- opt(number,'X',x+math.floor(badgeWidth/2))
+ opt(sign,'W',width);opt(sign,'H',badgeHeight)
+ opt(number,'X',x+width/2)
  opt(number,'Y',y+math.floor(badgeHeight*(210/336)+0.5))
  bang('!UpdateMeter',sign)
- displayCounter(number,value)
+ displayCounter(number,value,fontSize)
+end
+local function boxCounts()
+ local total,onGoals=0,0
+ for k in pairs(a.b) do
+  total=total+1
+  if a.goals[k] then onGoals=onGoals+1 end
+ end
+ local percent=total>0 and math.floor(100*onGoals/total) or 0
+ return total,formatCounter(onGoals)..' | '..percent..'%'
 end
 function solved.bind()
  solved.key=solved.module.key(levels);solved.ids=solved.db[solved.key] or {};solved.db[solved.key]=solved.ids
@@ -199,13 +221,15 @@ local function layoutFooter()
  local badgeX=frame+badgeInset
  local buttons={Button0=8,ButtonChoose=74,Button1=156,Button2=236,Button3=302,ButtonRedo=368,Button4=448,Button5=514}
  local widths={ButtonChoose=74}
+ local iconSizes={Button0=17,Button1=17,Button4=17,Button5=17}
  local sc=fit.scale
  local buttonFontSize=math.max(1,math.floor(110*sc+.5)/10)
  local buttonHeight=math.max(1,math.floor(26*sc+.5))
  local right=width-frame-headerInset
  local function placeButton(m,left,top,w)
   opt(m,'X',left+w/2);opt(m,'Y',top+buttonHeight/2)
-  opt(m,'W',w);opt(m,'H',buttonHeight);opt(m,'FontSize',buttonFontSize);bang('!UpdateMeter',m)
+  local fontSize=iconSizes[m] and buttonFontSize*iconSizes[m]/11 or buttonFontSize
+  opt(m,'W',w);opt(m,'H',buttonHeight);opt(m,'FontSize',fontSize);bang('!UpdateMeter',m)
  end
  for m,x in pairs(buttons) do
   local w=math.max(1,math.floor((widths[m] or 58)*sc+.5))
@@ -216,7 +240,7 @@ local function layoutFooter()
  -- Widths at 11 pt include headroom for Segoe UI Semibold glyph advances.
  local openWidth=math.ceil(104*buttonFontSize/11)+2*openPadding
  local defaultWidth=math.ceil(157*buttonFontSize/11)+2*openPadding
- local settingsWidth=math.max(1,math.floor(82*sc+.5))
+ local settingsWidth=math.ceil(70*buttonFontSize/11)+20
  placeButton('ButtonDefault',right-defaultWidth,bottom,defaultWidth)
  placeButton('Button6',right-defaultWidth-gap-openWidth,bottom,openWidth)
  placeButton('ButtonSettings',right-defaultWidth-openWidth-2*gap-settingsWidth,bottom,settingsWidth)
@@ -233,6 +257,22 @@ local function layoutFooter()
  displaySign('LevelSign','LevelNumber',badgeX,headerOffset+fit.px(12),idx)
  displaySign('MovesSign','MoveCount',badgeX+badgeStep,headerOffset+fit.px(12),a.moves)
  displaySign('PushesSign','PushCount',badgeX+2*badgeStep,headerOffset+fit.px(12),a.pushes)
+ local boxWidth,progressWidth,fontSize=boxBadgeWidth(),progressBadgeWidth(),boxBadgeFont()
+ local rightBadgeX=width-badgeX-progressWidth
+ local total,progress=boxCounts()
+ displaySign('BoxesSign','BoxesCount',rightBadgeX-boxWidth-badgeGap,headerOffset+fit.px(12),total,boxWidth,fontSize)
+ local badgeY=headerOffset+fit.px(12)
+ displaySign('BoxesOnGoalsSign','BoxesOnGoalsCount',rightBadgeX,badgeY,progress,progressWidth,fontSize)
+ -- Keep the frame caps at the same scale as Boxes and widen its middle strip.
+ local cap=math.max(1,math.floor(boxWidth*100/420+.5))
+ local middle=progressWidth-2*cap
+ strip('BoxesOnGoalsLeft',rightBadgeX,badgeY,cap,badgeHeight)
+ strip('BoxesOnGoalsCenter',rightBadgeX+cap,badgeY,middle,badgeHeight)
+ strip('BoxesOnGoalsRight',rightBadgeX+cap+middle,badgeY,cap,badgeHeight)
+ opt('BoxesOnGoalsTitle','X',rightBadgeX+progressWidth/2)
+ opt('BoxesOnGoalsTitle','Y',badgeY+math.floor(badgeHeight*69/336+.5))
+ opt('BoxesOnGoalsTitle','FontSize',math.max(1,badgeHeight*50/336*0.75))
+ bang('!UpdateMeter','BoxesOnGoalsTitle')
  opt('SolvedNotice','FontSize',math.max(1,fit.px(11)));opt('SolvedNotice','ClipString',2);opt('SolvedNotice','ClipStringW',math.max(1,width-2*frame));opt('SolvedNotice','X',math.max(fit.px(78),badgeX+math.floor(badgesWidth/2)));opt('SolvedNotice','Y',headerOffset+fit.px(12)+badgeHeight+fit.px(3))
  bang(solved.ids and solved.ids[idx] and SKIN:GetVariable('ShowSolvedLevelNotice')~='0' and '!ShowMeter' or '!HideMeter','SolvedNotice');bang('!UpdateMeter','SolvedNotice')
  opt('Background','W',width);opt('Background','H',height);bang('!UpdateMeter','Background')
@@ -441,7 +481,7 @@ layoutSettings=function()
  for _,m in ipairs({'SettingsShade','SettingsPanel'}) do bang('!ShowMeter',m);bang('!UpdateMeter',m) end
  display('SettingsTitle',300,8,ui.page=='help' and 'How to play' or ui.page=='about' and 'About RainSoko' or 'Settings')
  if ui.page~='settings' then
-  local body=ui.page=='help' and table.concat({'Move every wooden box onto a green goal.','Click the skin to enable the arrow keys. Click an empty floor tile to walk there.','Click a box to select it; click a reachable destination to push it automatically.','Click the selected box again to deselect it. Undo / Redo cover whole automatic routes.','Ctrl+Z: Undo | Ctrl+Y: Redo | Ctrl+S: Save | Ctrl+O: Open level set','Choose opens level previews; use the filter to find solved or unsolved levels.'},'\n') or table.concat({'RainSoko '..(SKIN:GetVariable('RainSokoVersion') or '1.4.0 RC1'),'Level design: David W. Skinner — Sasquatch I–XI (550 levels)','Original author: sasquatch@bentonrea.com','Redistribution permitted unchanged with author attribution. See CREDITS.txt.','Thanks to JSMorley (Animate and ToolTip), brianferguson (HotKey), and the Rainmeter community.','Community release candidate.'},'\n')
+  local body=ui.page=='help' and table.concat({'Move every wooden box onto a green goal.','Click the skin to enable the arrow keys. Click an empty floor tile to walk there.','Click a box to select it; click a reachable destination to push it automatically.','Click the selected box again to deselect it. Undo / Redo cover whole automatic routes.','Ctrl+Z: Undo | Ctrl+Y: Redo | Ctrl+S: Save | Ctrl+O: Open level set','Choose opens level previews; use the filter to find solved or unsolved levels.'},'\n') or table.concat({'RainSoko '..(SKIN:GetVariable('RainSokoVersion') or '1.4.0 RC2'),'Level design: David W. Skinner — Sasquatch I–XI (550 levels)','Original author: sasquatch@bentonrea.com','Redistribution permitted unchanged with author attribution. See CREDITS.txt.','Thanks to JSMorley (Animate and ToolTip), brianferguson (HotKey), and the Rainmeter community.','Community release candidate.'},'\n')
   display('SettingsBody',24,44,body);display('SettingsBack',300,278,'Back');bang('!Redraw');return
  end
  display('SettingsCheck',36,54,settingsDraft and 'X' or ' ');display('SettingsLabel',54,43)
@@ -699,6 +739,9 @@ function fit.monitor()
  return workArea(x,y,w,h)
 end
 function fit.apply(area)
+ local total=boxCounts()
+ local _,digits=formatCounter(total):gsub('[^\128-\191]','')
+ fit.boxDigits=digits
  fit.area=area or fit.monitor()
  local aw,ah=fit.area[3],fit.area[4]
  fit.chrome=math.min(1,aw/604,ah/324)
@@ -1072,6 +1115,7 @@ function Finish(id)
   end
  end
  displayCounter('MoveCount',a.moves);displayCounter('PushCount',a.pushes)
+ if z.box then local _,progress=boxCounts();displayCounter('BoxesOnGoalsCount',progress,boxBadgeFont()) end
  autosave()
 
  local nextMove=not a.outcome and nextInput(true,true)

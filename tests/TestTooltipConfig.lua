@@ -25,6 +25,12 @@ assert(style.ButtonTipFontColor=='255,255,255,255')
 assert(style.ButtonTipSolidColor=='54,89,67,255')
 assert(style.ButtonTipStrokeColor=='35,60,45,255')
 assert(style.ButtonTipNoFade=='1')
+assert(ini.Button0.Text==[=[[\x2B05]]=])
+assert(ini.Button1.Text==[=[[\x2B95]]=])
+assert(ini.Button4.Text==[=[[\xE74E]]=])
+assert(ini.Button5.Text==[=[[\xE838]]=])
+assert(ini.ButtonSettings.Text==[=[[\xE713]  Settings]=])
+assert(ini.ButtonSettings.InlineSetting=='Face | Segoe MDL2 Assets')
 local count=0
 for name,button in pairs(ini) do
  if name:match('^Button') and button.LeftMouseUpAction then

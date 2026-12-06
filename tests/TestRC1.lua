@@ -109,6 +109,17 @@ print('PASS: navigation and cancel, undo/redo state, both outcomes, linear ten-s
 local goalRows={'##########','#--------#','#-@$.-*--#','#-----#.-#','#--------#','##########'}
 now=now+1
 custom(goalRows)
+assert(options.BoxesCount.Text==2 and options.BoxesOnGoalsCount.Text=='1 | 50%')
+local progressWidth=options.BoxesOnGoalsSign.W
+local progressFont=options.BoxesOnGoalsCount.FontSize
+assert(progressFont==options.BoxesCount.FontSize)
+assert(options.BoxesOnGoalsLeft.W==options.BoxesOnGoalsRight.W)
+assert(options.BoxesOnGoalsLeft.W*2+options.BoxesOnGoalsCenter.W==progressWidth)
+assert(options.BoxesOnGoalsLeft.W==math.floor(options.BoxesSign.W*100/420+.5))
+assert(math.floor(progressWidth*292/420)-progressFont*.85*#'99 | 100%'>=20)
+assert(math.floor(options.BoxesSign.W*292/420)-options.BoxesCount.FontSize*.85>=20)
+assert(options.BoxesSign.Y==options.LevelSign.Y and options.BoxesOnGoalsSign.Y==options.LevelSign.Y)
+assert(options.Background.W-options.BoxesOnGoalsSign.X-options.BoxesOnGoalsSign.W==options.LevelSign.X)
 local goals=G.reachableGoals(board(),24)
 assert(goals[25] and not goals[27] and not goals[38])
 assert(board().moves==0 and board().b[24] and board().b[27])
@@ -129,6 +140,11 @@ assert(yellow(25) and not yellow(27) and not yellow(38))
 clickCell(24);assert(not yellow(25))
 clickCell(24);assert(yellow(25))
 tick();key('Right');assert(not yellow(25))
+assert(options.BoxesOnGoalsCount.Text=='2 | 100%')
+assert(options.BoxesOnGoalsSign.W==progressWidth and options.BoxesOnGoalsCount.FontSize==progressFont)
+Undo();assert(options.BoxesOnGoalsCount.Text=='1 | 50%')
+Redo();assert(options.BoxesOnGoalsCount.Text=='2 | 100%')
+assert(options.BoxesOnGoalsSign.W==progressWidth and options.BoxesOnGoalsCount.FontSize==progressFont)
 
 local movingRows={'##########','#--------#','#-@$-.*--#','#-----#.-#','#--------#','##########'}
 custom(movingRows);clickCell(24);assert(yellow(26))

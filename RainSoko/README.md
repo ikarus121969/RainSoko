@@ -1,4 +1,4 @@
-# RainSoko 1.4.0 RC1
+# RainSoko 1.4.0 RC2
 
 RainSoko is a Sokoban skin for Rainmeter 5 on Windows. The default collection is Sasquatch I. All eleven original Sasquatch collections are included, for a total of 550 puzzles by David W. Skinner.
 
@@ -19,7 +19,7 @@ For a selected box, **Settings → Box routing** chooses **Fewest pushes** (defa
 
 With the skin focused, use **Ctrl+Z** for Undo, **Ctrl+Y** for Redo, **Ctrl+S** for Save and **Ctrl+O** for Open.
 
-The RainSoko wordmark uses blue shades sampled from the Rainmeter icon, a soft diagonal shadow, and a font size four times that of the header buttons. The board is horizontally centered and scales down to fit the monitor work area. The skin uses the preferred tile size whenever it fits. The Level, Moves and Pushes counters use Windows digit grouping. The win and deadlock panels dismiss after ten seconds or on click.
+The RainSoko wordmark uses blue shades sampled from the Rainmeter icon, a soft diagonal shadow, and a font size four times that of the header buttons. The board is horizontally centered and scales down to fit the monitor work area. The skin uses the preferred tile size whenever it fits. The Level, Moves, Pushes and Boxes counters use Windows digit grouping. The On Goals badge shows the number of boxes on goals and their share of all boxes, rounded down to a whole percent. The win and deadlock panels dismiss after ten seconds or on click.
 
 ## License
 

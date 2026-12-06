@@ -1,4 +1,4 @@
-# RainSoko 1.4.0 RC1 verification
+# RainSoko 1.4.0 RC2 verification
 
 ## Lua regression tests
 
@@ -14,4 +14,4 @@ The host blocked launch of the isolated Rainmeter smoke-test instance. The user 
 
 ## Publication
 
-The rights holder authorized publishing the RainSoko code and graphics under GPL-3.0-only. The ZIPs include the license text. Puzzle and plugin terms are documented separately. The Rainmeter runtime test is still open.
+The rights holder authorized publishing the RainSoko code and graphics under GPL-3.0-only. The ZIPs include the license text. Puzzle and plugin terms are documented separately. The user approved the updated skin after reviewing the badge and button changes. Automated checks cover same-size badge text, reserved width for 99 | 100%, header spacing and all five updated controls. Tooltips were confirmed by the user. Broader independent Rainmeter runtime testing remains open.

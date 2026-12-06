@@ -1,4 +1,4 @@
-RainSoko 1.4.0 RC1
+RainSoko 1.4.0 RC2
 
 Sasquatch I–XI (550 levels)
 Level design and copyright: David W. Skinner, Grandview, Washington, USA
