@@ -122,7 +122,7 @@ function G.load(path)
  assert(#text<=8*1024*1024,'Level file exceeds 8 MiB')
  local levels=G.parse(text)
  assert(#levels>0,'No levels')
- return levels
+ return levels,text:match('^RainSokoFilename: ([^\r\n]+)')
 end
 function G.start(l)
  local a={w=0,h=#l.rows,c={},b={},goals={},moves=0,pushes=0,history={},redo={},dir='Down'}

@@ -29,6 +29,13 @@ local continuousTimer, continuousToken, lastMotionTimer
 local continuousTicks,continuousLimit=0,512
 local carryTime=0
 local positionCache={}
+-- Rainmeter includes the Y position of hidden meters in window sizing.
+local function hideMeter(m)
+ bang('!HideMeter',m)
+ opt(m,'Y',0)
+ positionCache[m]=nil
+ bang('!UpdateMeter',m)
+end
 local showBoxPath,settingsPending,confirmPending,pathVisible,pathSignature,pathTarget
 local refreshBoxPath
 local settingsDraft, resumeSettings, layoutSettings, pauseSettings
@@ -54,16 +61,16 @@ local outcomeInset=3 -- transparent image margin at display scale
 local outcomeIcon, outcomeClip
 local function hideOutcome()
  if fit.outcomeTimer then bang('!CommandMeasure','MeasureOutcomeTimer','Stop 1');fit.outcomeTimer=false end
- bang('!HideMeter','Outcome');bang('!HideMeter','OutcomeBar')
+ hideMeter('Outcome');hideMeter('OutcomeBar')
  if outcomeClip then bang('!CommandMeasure',outcomeClip,'End');outcomeClip=nil end
- if outcomeIcon then bang('!HideMeter',outcomeIcon);outcomeIcon=nil end
+ if outcomeIcon then hideMeter(outcomeIcon);outcomeIcon=nil end
 end
 local function showOutcomeIcon(kind)
  local suffix=kind=='Won' and 'Win' or 'Deadlock'
  local meter,measure='OutcomeIcon'..suffix,'AnimateOutcome'..suffix
  if outcomeIcon~=meter then
   if outcomeClip then bang('!CommandMeasure',outcomeClip,'End');outcomeClip=nil end
-  if outcomeIcon then bang('!HideMeter',outcomeIcon) end
+  if outcomeIcon then hideMeter(outcomeIcon) end
   outcomeIcon=meter
   opt(meter,'ImageName',root..'Graphics\\Interface\\Outcome'..(kind=='Won' and 'Clap' or 'Cry')..'.png')
   bang('!ShowMeter',meter)
@@ -79,7 +86,7 @@ local function updateOutcomeBar()
  if not outcomeUntil or not outcomeX then return end
  local remaining=math.max(0,math.min(1,(outcomeUntil-clock())/outcomeDuration))
  local w=math.floor((outcomeWidth-fit.px(2*outcomeInset+3*outcomeRadius))*remaining+0.5)
- if w==0 then bang('!HideMeter','OutcomeBar');return end
+ if w==0 then hideMeter('OutcomeBar');return end
  opt('OutcomeBar','X',outcomeX+fit.px(outcomeInset+math.floor(1.5*outcomeRadius)));opt('OutcomeBar','Y',outcomeY+fit.px(88))
  opt('OutcomeBar','W',w);opt('OutcomeBar','H',math.max(1,fit.px(4)));opt('OutcomeBar','SolidColor',a.outcome=='Won' and '67,134,76,255' or '184,64,54,255')
  bang('!ShowMeter','OutcomeBar');bang('!UpdateMeter','OutcomeBar')
@@ -122,7 +129,7 @@ local function skinWidth()
  local badgesWidth=2*badgeInset+3*badgeWidth+boxBadgeWidth()+progressBadgeWidth()+4*badgeGap
  return math.max(headerWidth,badgesWidth,a.w*tile,fit.px(604)-2*frame)+2*frame
 end
-function fit.height() return math.max(fit.px(324),boardTop+a.h*tile+fit.footer()+frame) end
+function fit.height() return boardTop+a.h*tile+fit.footer()+frame end
 local function logoLayout()
  fit.boardLeft=math.floor((skinWidth()-a.w*tile)/2)
  headerOffset=logoTop+logoHeight+logoGap+frame+fit.px(30)-fit.px(12)
@@ -300,15 +307,18 @@ function OutcomeFrame()
  if clock()>=outcomeUntil then DismissOutcome();return end
  updateOutcomeBar();bang('!Redraw')
 end
+local function collectionFilename(source, original)
+ local filename=(original or source):match('[^/\\]+$') or ''
+ if not original and filename:match('^ImportedLevels%-%d+%-%d+%-%d+%.txt$') then
+  return 'Imported level set'
+ end
+ return filename
+end
 local function updateFooter(message)
  local y=fit.height()-fit.footer()-frame
  opt('FooterBand','Y',y);opt('FooterBand','H',fit.footer())
  for _,m in ipairs({'VersionText','Info','Status'}) do opt(m,'Y',y+fit.px(7));opt(m,'FontSize',math.max(1,fit.px(11))) end;for _,m in ipairs({'FooterDivider1','FooterDivider2'}) do opt(m,'Y',y+fit.px(8));opt(m,'H',math.max(1,fit.px(15))) end
- local filename=path and path:match('[^/\\]+$') or ''
- local function normalized(p) return (p or ''):gsub('/', '\\'):lower() end
- local isDefault=normalized(path)==normalized(root..'Levels\\'..defaultLevelFile)
- local infoText=isDefault and 'Default set' or ('Levels: '..#levels..' ('..filename..')')
- opt('Info','Text',infoText)
+ opt('Info','Text',collectionFilename(path,fit.collectionName))
  status(message or notice or boardStatus())
  bang('!UpdateMeter','Info');bang('!UpdateMeter','FooterDivider1');bang('!UpdateMeter','Status')
  layoutFooter()
@@ -362,8 +372,13 @@ local function interiorCells(board)
  end
  return inside
 end
+local placedBoardMeters={}
 local function boardTile(m,name,x,y)
- if not name then bang('!HideMeter',m);return end
+ if not name then
+  if placedBoardMeters[m] then hideMeter(m);placedBoardMeters[m]=nil end
+  return
+ end
+ placedBoardMeters[m]=true
  opt(m,'X',x);opt(m,'Y',y);opt(m,'W',tile);opt(m,'H',tile)
  opt(m,'ImageName',root..'Graphics\\Wooden\\'..name..'.png')
  bang('!ShowMeter',m)
@@ -401,6 +416,9 @@ end
 local function cfg(k,default) return tonumber(SKIN:GetVariable(k)) or default end
 local function timer(m,cmd) bang('!CommandMeasure',m,cmd) end
 local function xy(k) return fit.boardLeft+((k-1)%a.w)*tile,boardTop+math.floor((k-1)/a.w)*tile end
+local function boardImage(m,img,x,y)
+ boardTile(m,img,math.floor(x+0.5),math.floor(y+0.5));bang('!UpdateMeter',m)
+end
 local function image(m,img,x,y)
  opt(m,'X',math.floor(x+0.5));opt(m,'Y',math.floor(y+0.5));opt(m,'W',tile);opt(m,'H',tile);opt(m,'ImageName',root..'Graphics\\Wooden\\'..img..'.png');bang('!ShowMeter',m);bang('!UpdateMeter',m)
 end
@@ -410,10 +428,10 @@ local function updateGoalHighlights()
   and G.reachableGoals(a,selectedBox) or {}
  fit.goalHighlights=marks
  for k in pairs(previous) do
-  if not marks[k] then local x,y=xy(k);image('Tile'..k,'Goal',x,y) end
+  if not marks[k] then local x,y=xy(k);boardImage('Tile'..k,'Goal',x,y) end
  end
  for k in pairs(marks) do
-  if not previous[k] then local x,y=xy(k);image('Tile'..k,'GoalReachable',x,y) end
+  if not previous[k] then local x,y=xy(k);boardImage('Tile'..k,'GoalReachable',x,y) end
  end
  return next(previous)~=nil or next(marks)~=nil
 end
@@ -421,7 +439,7 @@ end
 refreshBoxPath=function(deferRedraw)
  local points=showBoxPath and route and route.points
  if not points or #points<2 then
-  if pathVisible then bang('!HideMeter','BoxPath');bang('!HideMeter','BoxPathTarget');if not deferRedraw then bang('!Redraw') end end
+  if pathVisible then hideMeter('BoxPath');hideMeter('BoxPathTarget');if not deferRedraw then bang('!Redraw') end end
   pathVisible=false;pathSignature=nil;pathTarget=nil;return
  end
  local signature=table.concat(points,',')
@@ -465,23 +483,24 @@ confirmKeys=function()
  for _,m in ipairs({'KeyConfirmEnter','KeyConfirmEscape'}) do bang('!CommandMeasure',m,active and 'Start' or 'Stop') end
 end
 local modalSizes={SettingsTitle={FontSize=15},SettingsCheck={W=24,H=24,FontSize=12},SettingsLabel={FontSize=12},SettingsOK={W=82,H=26,FontSize=11},SettingsCancel={W=82,H=26,FontSize=11},SettingsTurn={W=260,H=28,FontSize=11},SettingsRoute={W=260,H=28,FontSize=11},SettingsGoals={W=260,H=28,FontSize=11},SettingsClearSolved={W=260,H=26,FontSize=11},SettingsTile={W=260,H=24,FontSize=11},SettingsAnimation={W=260,H=24,FontSize=11},SettingsHelp={W=260,H=24,FontSize=11},SettingsAbout={W=260,H=24,FontSize=11},SettingsBack={W=260,H=24,FontSize=11},SettingsBody={W=552,H=210,FontSize=12},ConfirmTitle={FontSize=15},ConfirmText={W=320,H=24,FontSize=12},ConfirmWarning={W=320,H=24,FontSize=11},ConfirmOK={W=82,H=26,FontSize=11},ConfirmCancel={W=82,H=26,FontSize=11}}
-function fit.modalSize(m) for k,v in pairs(modalSizes[m] or {}) do opt(m,k,math.max(1,fit.px(v))) end end
+function fit.modalSize(m,px) for k,v in pairs(modalSizes[m] or {}) do opt(m,k,math.max(1,(px or fit.px)(v))) end end
 layoutSettings=function()
  Tooltip(nil,'Hide');hideOutcome()
  local w,h=skinWidth(),fit.height()
- local x,y=math.floor((w-fit.px(600))/2),math.max(0,math.floor((h-fit.px(300))/2))
+ local scale=math.min(fit.chrome,h/304)
+ local function px(n) return math.floor(n*scale+.5) end
+ local x,y=math.floor((w-px(600))/2),math.max(0,math.floor((h-px(300))/2))
+ for _,m in ipairs(settingsMeters) do hideMeter(m) end
  strip('SettingsShade',0,0,w,h)
- opt('SettingsPanel','X',x);opt('SettingsPanel','Y',y);opt('SettingsPanel','Shape',string.format('Rectangle 0,0,%d,%d,%d | Fill Color 245,237,188,255 | Stroke Color 105,80,55,255 | StrokeWidth 2',fit.px(600),fit.px(300),fit.px(12)))
- opt('SettingsTitle','X',x+300);opt('SettingsTitle','Y',y+8)
- for _,m in ipairs(settingsMeters) do bang('!HideMeter',m) end
+ opt('SettingsPanel','X',x);opt('SettingsPanel','Y',y);opt('SettingsPanel','Shape',string.format('Rectangle 0,0,%d,%d,%d | Fill Color 245,237,188,255 | Stroke Color 105,80,55,255 | StrokeWidth 2',px(600),px(300),px(12)))
  local function display(m,xx,yy,text)
-  fit.modalSize(m);opt(m,'X',x+fit.px(xx));opt(m,'Y',y+fit.px(yy));if text then opt(m,'Text',text) end
+  fit.modalSize(m,px);opt(m,'X',x+px(xx));opt(m,'Y',y+px(yy));if text then opt(m,'Text',text) end
   bang('!ShowMeter',m);bang('!UpdateMeter',m)
  end
  for _,m in ipairs({'SettingsShade','SettingsPanel'}) do bang('!ShowMeter',m);bang('!UpdateMeter',m) end
  display('SettingsTitle',300,8,ui.page=='help' and 'How to play' or ui.page=='about' and 'About RainSoko' or 'Settings')
  if ui.page~='settings' then
-  local body=ui.page=='help' and table.concat({'Move every wooden box onto a green goal.','Click the skin to enable the arrow keys. Click an empty floor tile to walk there.','Click a box to select it; click a reachable destination to push it automatically.','Click the selected box again to deselect it. Undo / Redo cover whole automatic routes.','Ctrl+Z: Undo | Ctrl+Y: Redo | Ctrl+S: Save | Ctrl+O: Open level set','Choose opens level previews; use the filter to find solved or unsolved levels.'},'\n') or table.concat({'RainSoko '..(SKIN:GetVariable('RainSokoVersion') or '1.4.2'),'Level design: David W. Skinner — Sasquatch I–XI (550 levels)','Original author: sasquatch@bentonrea.com','Redistribution permitted unchanged with author attribution. See CREDITS.txt.','Thanks to JSMorley (Animate and ToolTip), brianferguson (HotKey), and the Rainmeter community.','Community release.'},'\n')
+  local body=ui.page=='help' and table.concat({'Move every wooden box onto a green goal.','Click the skin to enable the arrow keys. Click an empty floor tile to walk there.','Click a box to select it; click a reachable destination to push it automatically.','Click the selected box again to deselect it. Undo / Redo cover whole automatic routes.','Ctrl+Z: Undo | Ctrl+Y: Redo | Ctrl+S: Save | Ctrl+O: Open level set','Choose opens level previews; use the filter to find solved or unsolved levels.'},'\n') or table.concat({'RainSoko '..(SKIN:GetVariable('RainSokoVersion') or '1.4.5'),'Level design: David W. Skinner — Sasquatch I–XI (550 levels)','Original author: sasquatch@bentonrea.com','Redistribution permitted unchanged with author attribution. See CREDITS.txt.','Thanks to JSMorley (Animate and ToolTip), brianferguson (HotKey), and the Rainmeter community.','Community release.'},'\n')
   display('SettingsBody',24,44,body);display('SettingsBack',300,278,'Back');bang('!Redraw');return
  end
  display('SettingsCheck',36,54,settingsDraft and 'X' or ' ');display('SettingsLabel',54,43)
@@ -500,7 +519,7 @@ local function closeConfirm(redraw)
  confirmPayload=nil
  confirmMessage=nil
  confirmKeys()
- for _,m in ipairs(confirmMeters) do bang('!HideMeter',m) end
+ for _,m in ipairs(confirmMeters) do hideMeter(m) end
  layoutFooter();if redraw~=false then bang('!Redraw') end
 end
 layoutConfirm=function()
@@ -538,9 +557,9 @@ function ConfirmYes()
  elseif action=='choose_level' and payload and payload.index then
   if payload.collection==levels and payload.from==idx then start(payload.index);autosave() end
  elseif action=='import_levels' and payload and payload.valid then
-  local source=saveCollection(payload.valid)
+  local source=saveCollection(payload.valid,payload.filename)
   if not source then if resumeSettings then resumeSettings() end;importStatus('Could not save the level collection');return end
-  replaceLevels(source,payload.valid);autosave();showNotice('Imported level set loaded ('..#payload.valid..' levels)')
+  replaceLevels(source,payload.valid,payload.filename);autosave()
  end
  if resumeSettings then resumeSettings() end
  bang('!Redraw')
@@ -603,7 +622,7 @@ function CloseSettings(commit)
   bang('!WriteKeyValue','Variables','ShowBoxPath',result)
  end
  settingsPending=false;settingsDraft=nil;layoutFooter()
- for _,m in ipairs(settingsMeters) do bang('!HideMeter',m) end
+ for _,m in ipairs(settingsMeters) do hideMeter(m) end
  if commit and ui.tile~=fit.preferred then resizeBoard(ui.tile) end
  updateGoalHighlights();refreshBoxPath();if resumeSettings then resumeSettings() end;bang('!Redraw')
 end
@@ -616,13 +635,13 @@ local function clearSelection(deferRedraw)
  local previous=selectedBox;selectedBox=nil;selectionExpires=nil;fit.goalSelectionActive=false
  local changed=updateGoalHighlights()
  if previous and a.b[previous] then
-  local x,y=xy(previous);image('Object'..previous,boxImage(previous),x,y);changed=true
+  local x,y=xy(previous);boardImage('Object'..previous,boxImage(previous),x,y);changed=true
  end
  if changed and not deferRedraw then bang('!Redraw') end
 end
 local function stopClip()
  if not activeClip then return end
- bang('!HideMeter', 'Worker'..activeClip)
+ hideMeter('Worker'..activeClip)
  timer('Animate'..activeClip, 'End')
  activeClip=nil
 end
@@ -643,7 +662,7 @@ local function player(stance,k,to,f)
  if to then local xx,yy=xy(to);x=x+(xx-x)*f;y=y+(yy-y)*f end
  local m='MovingPlayer'
  if activeClip then
-  if not to then bang('!HideMeter',m) end
+  if not to then hideMeter(m) end
   local layer='Worker'..activeClip
   positionMeter(layer,x,y,stance=='Push');bang('!UpdateMeter',layer)
  else
@@ -677,7 +696,7 @@ local function play(action,ms,stance,k,to,f,deferDraw)
   bang('!ShowMeter',m)
  end
  if to then
-  if activeClip then bang('!HideMeter','MovingPlayer') else opt('MovingPlayer','ImageName',root..'Graphics\\Worker\\'..a.dir..stance..'.png');bang('!ShowMeter','MovingPlayer') end
+  if activeClip then hideMeter('MovingPlayer') else opt('MovingPlayer','ImageName',root..'Graphics\\Worker\\'..a.dir..stance..'.png');bang('!ShowMeter','MovingPlayer') end
  end
  player(stance,k,to,f);if not deferDraw then bang('!Redraw') end
 
@@ -717,11 +736,12 @@ local function armIdle()
  idleArmed=false;timer('MeasureIdleTimer','Stop 1');idlePending=cfg('ThinkPose',1)==1 and not a.outcome;defer()
 end
 local function reset()
+ notice,noticeUntil=nil,nil
  continuousTimer=nil;continuousToken=nil;continuousTicks=0;positionCache={}
 
  outcomeUntil=nil;hideOutcome()
  route,selectedBox=nil,nil;selectionExpires=nil;fit.goalSelectionActive=false;fit.goalHighlights={};refreshBoxPath()
- timer('MeasureMovementTimer','Stop 1');timer('MeasureMovementTimerB','Stop 1');timer('MeasurePoseTimer','Stop 1');timer('MeasureIdleTimer','Stop 1');stopTap();stopClip();motionToken=nil;poseToken=nil;anim=nil;pose=nil;queued=nil;held={};idleArmed=false;idlePending=false;defer();bang('!HideMeter','MovingBox')
+ timer('MeasureMovementTimer','Stop 1');timer('MeasureMovementTimerB','Stop 1');timer('MeasurePoseTimer','Stop 1');timer('MeasureIdleTimer','Stop 1');stopTap();stopClip();motionToken=nil;poseToken=nil;anim=nil;pose=nil;queued=nil;held={};idleArmed=false;idlePending=false;defer();hideMeter('MovingBox')
 end
 function fit.position()
  local ar=fit.area;if not ar then return end
@@ -782,13 +802,13 @@ function Initialize()
  boardTop=math.max(78,12+badgeHeight+6)
  capacity=2048
  path=root..'Levels\\'..(SKIN:GetVariable('LevelFile') or defaultLevelFile)
- local ok,loaded=pcall(G.load,path);local checked=ok and validLevels(loaded) or {};loaded=ok and #checked==#loaded and checked or {}
+ local ok,loaded,filename=pcall(G.load,path);local checked=ok and validLevels(loaded) or {};loaded=ok and #checked==#loaded and checked or {}
  if #loaded==0 then
   bang('!Log','[RainSoko] Invalid or missing configured level set; using bundled default','Warning')
-  path=root..'Levels\\'..defaultLevelFile;ok,loaded=pcall(G.load,path);checked=ok and validLevels(loaded) or {};loaded=ok and #checked==#loaded and checked or {}
+  path=root..'Levels\\'..defaultLevelFile;ok,loaded,filename=pcall(G.load,path);checked=ok and validLevels(loaded) or {};loaded=ok and #checked==#loaded and checked or {}
  end
  if #loaded==0 then bang('!Log','[RainSoko] Default level set missing or invalid; reinstall the original level files','Error');bang('!DeactivateConfig');return end
- levels=loaded;solved.bind()
+ levels=loaded;fit.collectionName=filename;solved.bind()
  start(1)
  if SKIN:GetVariable('ResumeGame')=='1' then Load(true) end
 end
@@ -898,13 +918,13 @@ function Load(automatic)
  for direction in file:lines() do history[#history+1]=direction:gsub('\r$','') end
  file:close()
  local fileName=source:match('[^\\/]+$')
- local ok,loaded=pcall(G.load,source)
+ local ok,loaded,filename=pcall(G.load,source)
  if not ok and fileName and (fileName==defaultLevelFile or fileName:match("^DavidWSkinner Sasquatch [IVX]+%.[%a]+$")) then
   source=root..'Levels\\'..fileName
-  ok,loaded=pcall(G.load,source)
+  ok,loaded,filename=pcall(G.load,source)
  elseif not ok and fileName and fileName:match('^ImportedLevels%-%d%d%d%d%d%d%d%d%-%d%d%d%d%d%d%-%d+%.txt$') then
   source=dir..fileName
-  ok,loaded=pcall(G.load,source)
+  ok,loaded,filename=pcall(G.load,source)
  end
  if not ok then notice('Saved level set is unavailable');return end
  if not savedIndex or not loaded[savedIndex] then notice('Saved game is invalid');return end
@@ -919,7 +939,7 @@ function Load(automatic)
   board.history[i].undoStart=first
  end
  reset()
- path,levels,idx,a=source,loaded,savedIndex,board;solved.bind();fit.apply()
+ path,levels,idx,a=source,loaded,savedIndex,board;fit.collectionName=filename;solved.bind();fit.apply()
  render();resting();armIdle();fit.position()
  if not automatic then
   autosave()
@@ -1039,7 +1059,7 @@ local function moveImpl(d,keyboard,movementTimer,automatic)
  end
  local interval=16
  local frames=math.max(1,math.floor(duration/interval+0.5))
- anim={old=old,new=a.pos,box=h.box,selected=selectedMoving,d=h.d,n=0,frames=frames,timer=m};if h.box then bang('!HideMeter','Object'..h.box);local x,y=xy(h.box);positionCache.MovingBox=nil;image('MovingBox',(a.goals[h.box+h.d] and 'BoxOnGoal' or 'Box')..(selectedMoving and 'Selected' or ''),x,y) end
+ anim={old=old,new=a.pos,box=h.box,selected=selectedMoving,d=h.d,n=0,frames=frames,timer=m};if h.box then hideMeter('Object'..h.box);local x,y=xy(h.box);positionCache.MovingBox=nil;image('MovingBox',(a.goals[h.box+h.d] and 'BoxOnGoal' or 'Box')..(selectedMoving and 'Selected' or ''),x,y) end
  motionToken=continuousToken or token()
  local turning=turnPlan(previousDir,d,h.box~=nil,duration)
  if turning then
@@ -1102,7 +1122,7 @@ function Tick(id)
 end
 function Finish(id)
  if not anim or id~=motionToken then return end
- local z=anim;anim=nil;motionToken=nil;bang('!HideMeter','MovingBox')
+ local z=anim;anim=nil;motionToken=nil;hideMeter('MovingBox')
  if z.box and z.selected then advanceBoxPath(z.box+z.d) end
  if route and route.target and selectedBox==route.target and route.index>#route.steps then clearSelection(true) end
  if z.box then
@@ -1110,7 +1130,7 @@ function Finish(id)
   for k in pairs(a.b) do
    if k==moved or (a.outcome=='Stuck' and (k==a.deadlockBox or a.frozen[k])) then
     local x,y=xy(k)
-    image('Object'..k,boxImage(k),x,y)
+    boardImage('Object'..k,boxImage(k),x,y)
    end
   end
  end
@@ -1226,8 +1246,8 @@ function ClickBoard(x,y)
   fit.goalSelectionActive=selectedBox~=nil;updateGoalHighlights()
   selectionExpires=nil
   route=nil;refreshBoxPath();queued=nil;held={}
-  if previous and a.b[previous] then local px,py=xy(previous);image('Object'..previous,boxImage(previous),px,py) end
-  local tx,ty=xy(target);image('Object'..target,boxImage(target),tx,ty);bang('!Redraw')
+  if previous and a.b[previous] then local px,py=xy(previous);boardImage('Object'..previous,boxImage(previous),px,py) end
+  local tx,ty=xy(target);boardImage('Object'..target,boxImage(target),tx,ty);bang('!Redraw')
   if selectedBox and not G.canReachBox(a,selectedBox) then selectionExpires=clock()+1000 end
   return
  end
@@ -1239,8 +1259,8 @@ function ClickBoard(x,y)
  end
  if box and a.b[box] and box~=selectedBox then
   local previous=selectedBox;selectedBox=box;selectionExpires=nil
-  if previous and a.b[previous] then local px,py=xy(previous);image('Object'..previous,boxImage(previous),px,py) end
-  local bx,by=xy(box);image('Object'..box,boxImage(box),bx,by);bang('!Redraw')
+  if previous and a.b[previous] then local px,py=xy(previous);boardImage('Object'..previous,boxImage(previous),px,py) end
+  local bx,by=xy(box);boardImage('Object'..box,boxImage(box),bx,by);bang('!Redraw')
  end
  queued=nil;held={}
  route=#steps>0 and {steps=steps,index=1,target=selectedBox and target or nil,undoStart=selectedBox and (#a.history+1) or nil} or nil
@@ -1295,8 +1315,8 @@ validLevels=function(candidates)
  return valid
 end
 
-replaceLevels=function(source,valid)
- path=source;levels=valid;solved.bind();start(1)
+replaceLevels=function(source,valid,filename)
+ path=source;levels=valid;fit.collectionName=filename;solved.bind();start(1)
 end
 
 loadDefaultLevels=function()
@@ -1418,7 +1438,7 @@ function Import(source)
  local ok,loaded=pcall(G.load,source)
  local valid=ok and validLevels(loaded) or {}
  if #valid==0 then importStatus('No valid levels in the selected file');return end
- openConfirm('Load '..#valid..' imported levels?', 'import_levels', {valid=valid})
+ openConfirm('Load '..#valid..' imported levels?', 'import_levels', {valid=valid,filename=collectionFilename(source)})
 end
 
 local base64={}
@@ -1441,7 +1461,7 @@ local function decodeLevels(payload)
  return table.concat(out)
 end
 
-saveCollection=function(valid)
+saveCollection=function(valid,filename)
  -- Keep each imported collection at its own path for older saved games.
  local prefix=root..'Savegames\\ImportedLevels-'..os.date('!%Y%m%d-%H%M%S')
  local count=0
@@ -1455,7 +1475,7 @@ saveCollection=function(valid)
  until false
  local file=io.open(destination,'wb')
  if not file then return nil end
- local parts={}
+ local parts={'RainSokoFilename: '..filename:gsub('[%c]',' ')}
  for _,level in ipairs(valid) do
   parts[#parts+1]=table.concat(level.rows,'\n')
   parts[#parts+1]='Title: '..level.title
@@ -1487,11 +1507,12 @@ function ImportSelected()
  local result=measure and measure:GetStringValue() or ''
  if result=='TOO_LARGE' then if resumeSettings then resumeSettings() end;importStatus('Level file exceeds 8 MiB');return end
  if result=='CANCEL' then if resumeSettings then resumeSettings() end;return end
- local encoded=result:match('^OK:([A-Za-z0-9+/=]*)$')
+ local encodedName,encoded=result:match('^OK:([A-Za-z0-9+/=]+):([A-Za-z0-9+/=]*)$')
+ local filename=encodedName and decodeLevels(encodedName)
  local decoded=encoded and decodeLevels(encoded)
- if not decoded then if resumeSettings then resumeSettings() end;importStatus('Could not open level file');return end
+ if not decoded or not filename or filename=='' then if resumeSettings then resumeSettings() end;importStatus('Could not open level file');return end
  local valid=validLevels(G.parse(decoded))
  if #valid==0 then if resumeSettings then resumeSettings() end;importStatus('No valid levels in the selected file');return end
- openConfirm('Load '..#valid..' imported levels?', 'import_levels', {valid=valid})
+ openConfirm('Load '..#valid..' imported levels?', 'import_levels', {valid=valid,filename=collectionFilename(filename,filename)})
 end
 

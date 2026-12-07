@@ -19,3 +19,7 @@ The rights holder authorized publishing the RainSoko code and graphics under GPL
 ## RainSoko 1.4.2
 
 Both Animate 2.3.0 DLLs match the upstream release and tagged archive byte for byte. Windows Defender's custom scan reported no threats in the completed RMSKIN. Archive CRCs, plugin architectures and the eleven unchanged collection files were verified. No live Rainmeter installation was performed.
+
+## RainSoko 1.4.5
+
+All ten Lua suites passed with simulated Rainmeter measures. Regressions covered shrinking after a taller level, centered Settings controls and panel, clearing an animated box and obsolete walls and goals on import, counting a box already on its goal, and retaining the original UTF-8 filename after save and reload. The file picker compiled in Windows PowerShell. The RMSKIN integrity and both DLL architectures were checked. No live Rainmeter installation or drag test was performed.

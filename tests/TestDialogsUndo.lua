@@ -31,5 +31,26 @@ local source=prefix..'-source.txt';local f=assert(rawOpen(source,'wb'));f:write(
 -- Verify grouped history survives save/load using the actual Lua persistence functions.
 local live=board();for _,d in ipairs(steps) do assert(G.step(live,d));live.history[#live.history].undoStart=1 end;Save();Load();assert(board().b[old] and board().history[#steps].undoStart==1);Undo();assert(board().pos==old and board().b[box] and board().moves==0 and board().pushes==0)
 print('Default, picker, import confirm/cancel; save/load grouped undo passed')
+-- An animated push writes its destination directly, outside the full render.
+vars.Animation='1'
+for _=1,3 do Update() end
+KeyDown('Right');KeyUp('Right')
+assert(board().b[box+1])
+Finish(up(Finish,'motionToken'))
+assert(shown['Object'..(box+1)] and shown.Tile38)
+local oldCollection=up(Load,'path')
+OpenLevels()
+result='OK:TmV1ZSBSw6R0c2VsLnhzYg==:IyMjIyMjIyMKI0AqLSQuLSMKIy0tLS0tLSMKIyMjIyMjIyMK'
+ImportSelected();assert(shown.ConfirmPanel);ConfirmYes()
+assert(board().h==4 and board().moves==0 and board().pushes==0)
+assert(not shown['Object'..(box+1)] and not shown.Tile38 and not shown.Object43)
+assert(not shown.MovingBox and not shown.BoxPath and not shown.BoxPathTarget)
+assert(opts.BoxesCount.Text=='2' and opts.BoxesOnGoalsCount.Text=='1 | 50%')
+assert(opts.Info.Text=='Neue Rätsel.xsb' and not opts.Status.Text:find('Imported',1,true))
+local newCollection=up(Load,'path')
+Save();Load()
+assert(opts.Info.Text=='Neue Rätsel.xsb' and opts.BoxesOnGoalsCount.Text=='1 | 50%')
+os.remove(oldCollection);os.remove(newCollection)
+print('Animated box, old goal and wall cleared; fresh box counts and original UTF-8 filename survive reload')
 rawRemove(source);os.remove('@Resources/Savegames/ManualGame.txt')
 

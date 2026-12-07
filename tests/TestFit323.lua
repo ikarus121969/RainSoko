@@ -38,6 +38,32 @@ vars.WORKAREAWIDTH='480';vars.WORKAREAHEIGHT='272';vars.CURRENTCONFIGX='0';vars.
 local moved=b.pos;local resize=up(CloseSettings,'resizeBoard');resize(64,{0,0,480,272});assert(b.moves==1 and b.pos==moved and #b.history==1);assert(opts.Background.W<=480 and opts.Background.H<=272);assert(opts.Logo.X+opts.Logo.W<=opts.Button0.X-opts.Button0.W/2);assert(opts.Button5.X+opts.Button5.W/2<=opts.Background.W);assert(math.abs(opts.Logo.FontSize-4*opts.ButtonSettings.FontSize)<.001);assert(opts.Button6.W>=102*opts.Button6.FontSize/11+20 and opts.ButtonDefault.W>=155*opts.ButtonDefault.FontSize/11+20);assert(opts.ButtonSettings.X-opts.ButtonSettings.W/2>=opts.Logo.X+opts.Logo.W)
 assert(opts.PushesSign.X+opts.PushesSign.W<=opts.BoxesSign.X);assert(opts.LevelSign.X==opts.Background.W-opts.BoxesOnGoalsSign.X-opts.BoxesOnGoalsSign.W)
 OpenSettings();assert(opts.SettingsPanel.X>=0 and opts.SettingsPanel.Y>=0);assert(opts.SettingsTile.Text:find('64',1,true));CloseSettings(false);Undo();assert(b.moves==0);Redo();assert(b.moves==1)
+-- A hidden meter still contributes its Y coordinate to Rainmeter's window size.
+local large={rows={'#####','#@$.#','#   #','#   #','#   #','#   #','#   #','#####'}}
+local small={rows={'#####','#@$.#','#####'}}
+debug.setupvalue(Undo,ai,G.start(large))
+resize(64,{0,0,1920,1040})
+local tall=opts.Background.H
+OpenSettings()
+local panelHeight=tonumber(opts.SettingsPanel.Shape:match('Rectangle 0,0,%d+,(%d+),'))
+assert(opts.SettingsPanel.Y==math.floor((tall-panelHeight)/2) and opts.SettingsPanel.Y>0)
+assert(opts.SettingsShade.H==tall)
+assert(opts.SettingsOK.Y+opts.SettingsOK.H/2<=opts.SettingsPanel.Y+panelHeight)
+CloseSettings(false)
+assert(opts.SettingsPanel.Y==0 and opts.SettingsOK.Y==0)
+assert(opts.Object37.Y>0)
+debug.setupvalue(Undo,ai,G.start(small))
+resize(64,{0,0,1920,1040})
+local short=opts.Background.H
+assert(short<tall and opts.Object37.Y==0)
+assert(opts.FooterBand.Y==opts.Object11.Y+opts.Object11.H)
+assert(short==opts.FrameBottom.Y+opts.FrameBottom.H)
+for name,options in pairs(opts) do
+ assert((tonumber(options.Y) or 0)<=short,name..' retains a position below the frame')
+end
+debug.setupvalue(Undo,ai,orig)
+resize(64,{0,0,480,272})
+print('PASS: shorter level contracts the frame and clears old meter positions')
 -- Secondary monitor detection, including negative coordinates.
 vars.WORKAREAWIDTH='1920';vars.WORKAREAHEIGHT='1040';vars['WORKAREAX@2']='-1280';vars['WORKAREAY@2']='-100';vars['WORKAREAWIDTH@2']='1280';vars['WORKAREAHEIGHT@2']='720';vars.CURRENTCONFIGX='-1000';vars.CURRENTCONFIGY='0';vars.CURRENTCONFIGWIDTH='600';vars.CURRENTCONFIGHEIGHT='400';local ar=fit.monitor();assert(ar[1]==-1280 and ar[2]==-100 and ar[3]==1280 and ar[4]==720)
 print('PASS: narrow header, settings preferred tile, resize preserves undo/redo, negative monitor coordinates')

@@ -127,7 +127,7 @@ namespace RainSoko
                     string text;
                     try { text = File.ReadAllText(dialog.FileName, new UTF8Encoding(false, true)); }
                     catch (DecoderFallbackException) { text = File.ReadAllText(dialog.FileName, Encoding.Default); }
-                    return "OK:" + Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
+                    return "OK:" + Convert.ToBase64String(Encoding.UTF8.GetBytes(Path.GetFileName(dialog.FileName))) + ":" + Convert.ToBase64String(Encoding.UTF8.GetBytes(text));
                 }
             }
             catch (Exception ex) { System.Diagnostics.Trace.WriteLine(ex); return "ERROR"; }

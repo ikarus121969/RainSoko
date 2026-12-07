@@ -2,13 +2,19 @@
 
 RainSoko is a playable Sokoban skin for Rainmeter 5 on Windows. Push every box onto a goal. You can play one move at a time with the keyboard or use the mouse to send the player or a selected box along a route.
 
+## What’s new in 1.4.5
+
+- Switching level sets redraws the board from the new level and clears walls, boxes, goals and highlights from the previous board. Both box badges are recalculated, including boxes that start on a goal.
+- The footer shows the original level-set filename and keeps it when you save and resume. Older imports without a saved filename display “Imported level set”.
+- The skin window shrinks to the current level’s height. The Settings panel stays centered with its controls.
+
 ## Download and install
 
 1. Install [Rainmeter 5.0 or later](https://www.rainmeter.net/).
-2. Download [RainSoko_1.4.2.rmskin](https://github.com/ikarus121969/RainSoko/releases/download/v1.4.2/RainSoko_1.4.2.rmskin), open it and click **Install**. The package includes Animate 2.3.0, HotKey 1.0.0.12, and ToolTip 3.9.0.0 for 32-bit and 64-bit Rainmeter. For a portable Rainmeter installation, open **SkinInstaller.exe** from the Rainmeter folder and select the package.
+2. Download [RainSoko_1.4.5.rmskin](https://github.com/ikarus121969/RainSoko/releases/download/v1.4.5/RainSoko_1.4.5.rmskin), open it and click **Install**. The package includes Animate 2.3.0, HotKey 1.0.0.12, and ToolTip 3.9.0.0 for 32-bit and 64-bit Rainmeter. For a portable Rainmeter installation, open **SkinInstaller.exe** from the Rainmeter folder and select the package.
 3. If the skin does not load automatically, open Rainmeter’s **Manage** window and load **RainSoko\RainSoko.ini**.
 
-If you are upgrading, back up **@Resources\Savegames** first. When moving from RainSokoban 1.3.23, copy that folder’s contents into the new RainSoko skin with both skins unloaded. This carries over saved attempts, solved-level history and imported collections stored there. See the [release page](https://github.com/ikarus121969/RainSoko/releases/tag/v1.4.2) for release notes.
+If you are upgrading, back up **@Resources\Savegames** first. When moving from RainSokoban 1.3.23, copy that folder’s contents into the new RainSoko skin with both skins unloaded. This carries over saved attempts, solved-level history and imported collections stored there. See the [release page](https://github.com/ikarus121969/RainSoko/releases/tag/v1.4.5) for release notes.
 
 ## Controls and routing
 
