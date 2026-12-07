@@ -1,5 +1,7 @@
 # RainSoko source and verification
 
+Sokoban skin for Rainmeter 5 on Windows with 550 Sasquatch puzzles by David W. Skinner, mouse and keyboard controls, automatic box routing, undo/redo, and custom level imports.
+
 `RainSoko/` is the installable skin and contains the game engine (`Game.lua`), Rainmeter integration (`RainSoko.lua`), puzzle browser (`LevelSelection.lua`), solved-history reader/writer (`SolvedLevels.lua`), native file-dialog source (`LevelPicker.cs`), art and levels. `ThirdParty/` contains ToolTip upstream binaries, source and notices. `tests/` is the development suite and ships only in this source bundle.
 
 See [Skin README](RainSoko/README.md), [Installation](RainSoko/INSTALLATION.md), [Credits](RainSoko/CREDITS.txt) and [verification](VERIFICATION.md). To repeat the Lua tests, copy the skin to a disposable directory and run each script in `tests/` with standard Lua from the copied skin directory. The scripts use simulated Rainmeter measures. Tests may write temporary fixtures.
