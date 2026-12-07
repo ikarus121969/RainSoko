@@ -6,9 +6,9 @@
 
 The package merges the skin on upgrade and includes no personal save files. Back up your RainSoko folder before upgrading if you have edited settings or other skin files. ActionTimer is a built-in measure in Rainmeter 5.0. Mouse and RunCommand are supplied by Rainmeter. The import dialog uses Windows PowerShell 5.1 and Windows Forms.
 
-### Upgrade from RainSokoban 1.3.23
+### Upgrade from a previous version
 
-Keep the existing installation until you have verified your saves. With both skins unloaded, copy the `@Resources\Savegames` directory contents from **RainSokoban** into the new **RainSoko** skin. This includes manual and automatic saves, solved history and imported collections used by those saves. For saves pointing to other external level files, keep those files at their recorded paths.
+Keep the existing installation until you have verified your saves. With both skins unloaded, copy the `@Resources\Savegames` directory contents skin. This includes manual and automatic saves, solved history and imported collections used by those saves. For saves pointing to other external level files, keep those files at their recorded paths.
 
 Solved status is stored per collection in `SolvedLevels.txt`. Collection identity follows puzzle order and board contents. Both old and current solved-history formats are readable. The next history write stores solved level numbers. **Clear solved history** applies to the current collection. The manual and automatic slots are independent.
 
