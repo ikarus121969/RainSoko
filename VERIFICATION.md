@@ -1,4 +1,4 @@
-# RainSoko 1.4.1 verification
+# RainSoko verification
 
 ## Lua regression tests
 
@@ -15,3 +15,7 @@ The host blocked launch of the isolated Rainmeter smoke-test instance. The user 
 ## Publication
 
 The rights holder authorized publishing the RainSoko code and graphics under GPL-3.0-only. The ZIPs include the license text. Puzzle and plugin terms are documented separately. The user approved the updated skin after reviewing the badge and button changes. Automated checks cover same-size badge text, reserved width for 99 | 100%, header spacing and all five updated controls. Tooltips were confirmed by the user. Broader independent Rainmeter runtime testing remains open.
+
+## RainSoko 1.4.2
+
+Both Animate 2.3.0 DLLs match the upstream release and tagged archive byte for byte. Windows Defender's custom scan reported no threats in the completed RMSKIN. Archive CRCs, plugin architectures and the eleven unchanged collection files were verified. No live Rainmeter installation was performed.
