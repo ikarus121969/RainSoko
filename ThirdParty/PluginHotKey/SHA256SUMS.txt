@@ -1,0 +1,3 @@
+8156db912e404003b8c3b037780c3c69900ff13c16bc99143d3aa18a6601c89c  Plugins/x86/HotKey.dll
+2f0b6aee13ed9c158f2f406eeef2c598cb5ccbb22b9a38c3054db15f76ed9469  Plugins/x64/HotKey.dll
+b5c78cf65d03ad18f5b96239c080195602df213e5426b2abc322d9699bdaace1  PluginHotKey-source.zip

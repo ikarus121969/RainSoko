@@ -46,3 +46,14 @@ for name,button in pairs(ini) do
 end
 assert(count==11)
 print('PASS: all 11 header buttons bind to declared ToolTip measures with a shared style')
+
+local timers=0
+for name,measure in pairs(ini) do
+ assert(measure.Plugin~='ActionTimer',name)
+ if measure.Measure=='ActionTimer' then
+  assert(measure.ActionList1,name)
+  timers=timers+1
+ end
+end
+assert(timers==6)
+print('PASS: all six timers use the built-in Rainmeter ActionTimer measure')

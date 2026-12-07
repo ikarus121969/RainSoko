@@ -1,0 +1,3 @@
+2ffa67136c38e745714f2bd76b3c6a85f1296fb2fb9ec3ed7882d24b8a6a1ba2  Plugins/x86/Animate.dll
+1e297ca50343af4fedfce9d577c3681f87a64ec2c26e9f452bf429b498d1f19b  Plugins/x64/Animate.dll
+420b9af7367988295d56fa96646d18825c2db2332b5a525563d8f296bb7c049a  PluginAnimate-source.zip
